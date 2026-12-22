@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retrasos de vuelos en EE. UU. 2015 · Dashboard interactivo</title>
+<meta name="description" content="Dashboard interactivo con 5,8 millones de vuelos de EE. UU. (2015): cuándo, dónde y con qué aerolíneas se retrasan, y por qué.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F2EEE5; --bg2:#E8E2D4; --card:#FAF9F6; --text:#292A28; --muted:#5C5D57;
+  --forest:#26352F; --forest2:#33473d; --champ:#A88D70; --champ-d:#7E6446; --sand:#D9D0C1;
+  --good:#4F7A62; --bad:#B4573C; --line:rgba(41,42,40,.14);
+  --serif:'Fraunces','Liberation Serif',Georgia,serif;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono','DejaVu Sans Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--champ-d)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header.hero{background:radial-gradient(900px 380px at 80% 0%,var(--forest2),var(--forest) 60%,#1B2621);color:#F2EEE5;padding:56px 0 44px;position:relative;overflow:hidden}
+header.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(242,238,229,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(242,238,229,.045) 1px,transparent 1px);background-size:44px 44px}
+.hero .wrap{position:relative}
+.kick{font:500 12px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#D2B48C}
+h1{font:400 clamp(30px,5vw,54px)/1.08 var(--serif);margin:14px 0 14px;letter-spacing:-.01em}
+h1 i{color:#D2B48C}
+.hero p{max-width:720px;color:rgba(242,238,229,.82);font-size:17px}
+.hero .meta{margin-top:18px;font:400 13px var(--mono);color:rgba(242,238,229,.65)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:-34px;position:relative;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px rgba(38,53,47,.12)}
+.kpi{padding:20px 22px;border-right:1px solid var(--line)}
+.kpi:last-child{border-right:0}
+.kpi b{display:block;font:400 clamp(24px,3vw,34px)/1.1 var(--serif);color:var(--forest)}
+.kpi span{font-size:13px;color:var(--muted)}
+section{padding:54px 0 0}
+.sec-h{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.sec-h .n{font:500 12px var(--mono);color:var(--champ-d);letter-spacing:.14em}
+h2{font:400 clamp(24px,3vw,34px)/1.15 var(--serif);color:var(--forest)}
+.lead{color:var(--muted);max-width:760px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px}
+.tabs{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg2);margin-bottom:14px;flex-wrap:wrap}
+.tabs button{font:500 14px var(--sans);border:0;background:transparent;color:var(--muted);padding:8px 16px;border-radius:999px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--forest);color:#F2EEE5}
+.tabs button:focus-visible,.row:focus-visible,input:focus-visible{outline:2px solid var(--champ-d);outline-offset:2px}
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:20px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.axis{fill:var(--muted);font-size:12px}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.insight{border-left:3px solid var(--champ);padding:2px 0 2px 14px;font-size:15px}
+.insight b{color:var(--forest)}
+.stack{display:flex;height:26px;border-radius:3px;overflow:hidden;margin:10px 0 6px;background:var(--bg2)}
+.stack span{display:block;height:100%}
+/* aerolíneas */
+.airlines{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:130px 1fr 56px;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:4px;padding:6px 8px;cursor:pointer;font:inherit;color:inherit}
+.row:hover{background:var(--bg)}
+.row[aria-pressed=true]{background:#EFE9DC;border-color:var(--champ)}
+.row .nm{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{position:relative;height:14px;background:var(--bg2);border-radius:3px}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.avgline{position:absolute;top:-4px;bottom:-4px;width:0;border-left:1.5px dashed var(--champ-d)}
+.row .v{font:500 13px var(--mono);text-align:right}
+.big{font:400 clamp(30px,4vw,44px)/1.05 var(--serif);color:var(--forest)}
+.stat{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px;margin-top:12px}
+.stat dt{color:var(--muted)} .stat dd{font:500 14px var(--mono);text-align:right}
+.pos{color:var(--bad)} .neg{color:var(--good)}
+/* mapa */
+.mapgrid{display:grid;grid-template-columns:1fr 320px;gap:20px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;margin-bottom:12px}
+.controls label{display:block;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+input[type=range]{width:230px;accent-color:var(--forest)}
+input[type=search]{font:400 15px var(--sans);padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:#fff;width:240px;color:var(--text)}
+.mapbox{background:linear-gradient(180deg,#F7F4EC,#EEE8DA);border:1px solid var(--line);border-radius:6px;padding:6px;position:relative}
+.mapbox{overflow-x:auto}.mapbox svg{min-width:640px}
+.mapbox svg circle{cursor:pointer;transition:r .15s}
+.mapbox svg circle:hover{stroke:#000;stroke-width:1.5}
+.grad{height:10px;border-radius:3px;background:linear-gradient(90deg,#4F7A62,#E8E2D4 50%,#B4573C);margin:6px 0 2px}
+.gl{display:flex;justify-content:space-between;font:400 12px var(--mono);color:var(--muted)}
+.rank{list-style:none;display:grid;gap:2px;margin-top:6px}
+.rank button{display:grid;grid-template-columns:44px 1fr auto;gap:8px;width:100%;text-align:left;background:transparent;border:0;border-radius:3px;padding:5px 6px;cursor:pointer;font:inherit;color:inherit}
+.rank button:hover{background:var(--bg)}
+.rank code{font:500 13px var(--mono);color:var(--champ-d)}
+.rank span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank em{font:500 13px var(--mono);font-style:normal}
+h3{font:600 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--champ-d);margin:16px 0 4px}
+h3:first-child{margin-top:0}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--forest);color:#F2EEE5;padding:8px 11px;border-radius:4px;font-size:13px;line-height:1.4;max-width:260px;opacity:0;transition:opacity .08s;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#tip b{color:#D2B48C;font-weight:600}
+.limits{margin-top:54px;background:var(--forest);color:#F2EEE5;padding:44px 0 50px}
+.limits h2{color:#F2EEE5;margin-bottom:14px}
+.limits ul{display:grid;grid-template-columns:1fr 1fr;gap:10px 36px;padding-left:18px;color:rgba(242,238,229,.82);font-size:15px}
+.limits a{color:#D2B48C}
+footer{padding:26px 0 40px;font-size:13px;color:var(--muted)}
+@media (max-width:900px){
+  .kpis{grid-template-columns:repeat(2,1fr)} .kpi{border-bottom:1px solid var(--line)} .kpi:nth-child(2n){border-right:0}
+  .tabs{border-radius:14px} .tabs button{padding:8px 12px}
+  .cols,.mapgrid{grid-template-columns:1fr} .limits ul{grid-template-columns:1fr}
+  .row{grid-template-columns:104px 1fr 52px}
+  input[type=range],input[type=search]{width:100%} .controls>div{flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="kick">Proyecto de análisis · Vuelos EE. UU. 2015</div>
+  <h1>¿Dónde y cuándo se retrasan los vuelos, y <i>quién los sufre más?</i></h1>
+  <p>Cinco millones ochocientos mil vuelos comerciales, explorados con SQL (DuckDB) y Python. Aquí puedes mover los filtros y ver las cifras reales del análisis.</p>
+  <div class="meta">Retrasado = llegada con 15 min o más de retraso · base: 5.714.008 vuelos que sí operaron · fuente: Kaggle, 2015 Flight Delays and Cancellations</div>
+</div></header>
+
+<main class="wrap">
+  <div class="kpis" id="kpis" aria-label="Cifras generales"></div>
+
+  <section id="cuando">
+    <div class="sec-h"><span class="n">01</span><h2>Cuándo se retrasan</h2></div>
+    <p class="lead">Dos picos en el año (febrero y junio) y un patrón claro durante el día: la mañana es la hora más puntual, y la noche, la peor.</p>
+    <div class="card">
+      <div class="tabs" role="group" aria-label="Vista">
+        <button id="t-mes" aria-pressed="true">Por mes</button>
+        <button id="t-hora" aria-pressed="false">Por hora del día</button>
+      </div>
+      <div id="vista-mes">
+        <div class="tabs" role="group" aria-label="Métrica del mes">
+          <button id="m-pct" aria-pressed="true">% de vuelos retrasados</button>
+          <button id="m-causas" aria-pressed="false">Causas del retraso</button>
+        </div>
+        <div id="chart-mes"></div>
+        <div id="causa-mes" class="note"></div>
+      </div>
+      <div id="vista-hora" hidden>
+        <div id="chart-hora"></div>
+        <p class="note">Las horas 0 a 4 tienen muy pocos vuelos y no se interpretan (barras claras). Es coherente con un efecto en cadena: un avión que llega tarde retrasa su siguiente vuelo.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="quien">
+    <div class="sec-h"><span class="n">02</span><h2>Con qué aerolíneas</h2></div>
+    <p class="lead">Haz clic en una aerolínea. La línea punteada marca el promedio de todos los vuelos (18,6 %).</p>
+    <div class="cols">
+      <div class="card"><div class="airlines" id="airlines"></div></div>
+      <div class="card" id="airline-card"></div>
+    </div>
+  </section>
+
+  <section id="donde">
+    <div class="sec-h"><span class="n">03</span><h2>En qué aeropuertos</h2></div>
+    <p class="lead">Cada punto es un aeropuerto de origen. El tamaño es la cantidad de vuelos y el color, el % de retrasos. Con pocos vuelos el porcentaje es inestable, por eso se empieza con los de 5.000 vuelos o más.</p>
+    <div class="controls">
+      <div><label for="minv">Mínimo de vuelos</label><input type="range" id="minv" min="0" max="8" step="1" value="4"><div id="minv-l" class="note" style="margin-top:2px"></div></div>
+      <div><label for="busca">Buscar aeropuerto</label><input type="search" id="busca" list="aps" placeholder="ATL, Chicago, Hawái…" autocomplete="off"><datalist id="aps"></datalist></div>
+    </div>
+    <div class="mapgrid">
+      <div>
+        <div class="mapbox"><svg id="mapa" viewBox="0 0 960 540" role="img" aria-label="Mapa de aeropuertos de EE. UU. por vuelos y porcentaje de retrasos"></svg></div>
+        <div style="max-width:380px;margin-top:10px"><div class="grad"></div><div class="gl"><span>8 %</span><span>18,6 % (promedio)</span><span>30 %</span></div><div class="note" style="margin-top:2px">Verde: más puntual que el promedio · Rojizo: más retrasos</div></div>
+        <p class="note" id="map-note"></p>
+      </div>
+      <div class="card" id="ap-panel"></div>
+    </div>
+  </section>
+</main>
+
+<div class="limits"><div class="wrap">
+  <h2>Qué no te dicen estas cifras</h2>
+  <ul>
+    <li><b>Asociaciones, no causas.</b> Que una aerolínea o un aeropuerto tenga más retrasos no prueba que sea «peor»: influyen rutas, clima y congestión.</li>
+    <li><b>Aerolínea y aeropuerto están mezclados.</b> Hawaiian es la más puntual y los aeropuertos de Hawái también; con este análisis simple no se separa un efecto del otro.</li>
+    <li><b>Octubre no entra en el análisis por aeropuerto:</b> sus códigos son numéricos y no hay tabla de equivalencias. No se adivinaron.</li>
+    <li><b>Aeropuertos sin dibujar:</b> 3 no tienen coordenadas (ECP, PBG, UST, ≈ 0,1 % de los vuelos) y 2 del Pacífico (GUM, PPG) quedan fuera del mapa; todos los de territorios están en la búsqueda.</li>
+    <li><b>Las causas</b> solo existen para vuelos con llegada 15 min o más tarde, y «clima» mide solo clima extremo.</li>
+    <li><b>Un solo año (2015).</b> Los filtros del dashboard no se cruzan entre sí porque los datos ya vienen resumidos por aerolínea, mes, hora y aeropuerto. <a href="https://github.com/alelopez9411-ux/proyecto-vuelos-2015">Ver código y README</a>.</li>
+  </ul>
+</div></div>
+<footer><div class="wrap">Análisis de María Alejandra López · Python, DuckDB y SQL · Visualización hecha a mano en HTML y JavaScript, sin librerías externas.</div></footer>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const D = {"totales":{"vuelos":5819079,"operados":5714008,"pct_retrasados":18.6,"pct_cancelados":1.54,"pct_desviados":0.26},"aerolineas":[["NK","Spirit",115193,29.7],["F9","Frontier",90090,26.2],["B6","JetBlue",262042,22.6],["MQ","American Eagle",278791,21.7],["UA","United",507762,20.6],["EV","Atlantic Southeast",554752,19.7],["VX","Virgin America",61248,19.2],["WN","Southwest",1242403,19.0],["US","US Airways",194223,18.8],["OO","Skywest",576814,18.7],["AA","American",712935,18.3],["DL","Delta",870275,13.6],["AS","Alaska",171439,13.0],["HA","Hawaiian",76041,11.3]],"mes_pct":[21.0,23.3,19.4,17.2,18.3,23.5,20.9,18.7,13.0,12.4,15.3,20.6],"causas":{"late":[40.1,38.3,39.6,38.7,40.0,41.5,43.6,40.0,36.0,36.0,37.2,41.9],"airline":[31.4,30.4,33.4,32.3,30.7,31.2,31.7,32.4,35.8,36.4,33.6,31.3],"system":[23.5,23.9,22.6,24.2,23.1,22.1,21.0,22.7,23.9,24.2,24.3,21.2],"weather":[4.8,7.3,4.2,4.8,6.2,5.2,3.6,4.7,4.2,3.3,4.6,5.4],"security":[0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.2,0.2,0.1,0.2,0.2]},"hora_pct":[15.9,18.8,17.1,17.7,20.2,7.3,9.0,11.2,12.9,14.2,15.4,16.4,17.6,19.0,20.9,21.5,23.1,24.5,25.9,26.2,26.3,24.3,22.9,19.2],"aeropuertos":[["ABE","Lehigh Valley International Airport","Allentown","PA",40.6524,-75.4404,2227,18.0],["ABI","Abilene Regional Airport","Abilene","TX",32.4113,-99.6819,2231,16.0],["ABQ","Albuquerque International Sunport","Albuquerque","NM",35.0402,-106.6092,18918,18.1],["ABR","Aberdeen Regional Airport","Aberdeen","SD",45.4491,-98.4218,663,18.4],["ABY","Southwest Georgia Regional Airport","Albany","GA",31.5355,-84.1945,866,18.2],["ACK","Nantucket Memorial Airport","Nantucket","MA",41.2531,-70.0602,485,19.8],["ACT","Waco Regional Airport","Waco","TX",31.6113,-97.2305,1538,17.3],["ACV","Arcata Airport","Arcata/Eureka","CA",40.9781,-124.1086,1268,22.9],["ACY","Atlantic City International Airport","Atlantic City","NJ",39.4576,-74.5772,3527,22.3],["ADK","Adak Airport","Adak","AK",51.878,-176.646,88,42.0],["ADQ","Kodiak Airport","Kodiak","AK",57.75,-152.4939,437,13.0],["AEX","Alexandria International Airport","Alexandria","LA",31.3274,-92.5486,3054,19.7],["AGS","Augusta Regional Airport (Bush Field)","Augusta","GA",33.37,-81.9645,2345,20.0],["AKN","King Salmon Airport","King Salmon","AK",58.6768,-156.6492,63,22.2],["ALB","Albany International Airport","Albany","NY",42.7481,-73.803,7322,13.8],["ALO","Waterloo Regional Airport","Waterloo","IA",42.5571,-92.4003,581,17.4],["AMA","Rick Husband Amarillo International Airport","Amarillo","TX",35.2194,-101.7059,4074,18.3],["ANC","Ted Stevens Anchorage International Airport","Anchorage","AK",61.1743,-149.9962,15818,12.6],["APN","Alpena County Regional Airport","Alpena","MI",45.0781,-83.5603,546,13.6],["ASE","Aspen-Pitkin County Airport","Aspen","CO",39.2232,-106.8688,3263,29.7],["ATL","Hartsfield-Jackson Atlanta International Airport","Atlanta","GA",33.6404,-84.4269,343506,16.4],["ATW","Appleton International Airport","Appleton","WI",44.2574,-88.5195,2759,19.0],["AUS","Austin-Bergstrom International Airport","Austin","TX",30.1945,-97.6699,41392,17.3],["AVL","Asheville Regional Airport","Asheville","NC",35.4362,-82.5418,2673,17.0],["AVP","Wilkes-Barre/Scranton International Airport","Wilkes-Barre/Scranton","PA",41.3381,-75.7243,1326,18.1],["AZO","Kalamazoo/Battle Creek International Airport","Kalamazoo","MI",42.2349,-85.5521,1743,16.9],["BDL","Bradley International Airport","Windsor Locks","CT",41.9389,-72.6832,18375,15.8],["BET","Bethel Airport","Bethel","AK",60.7798,-161.838,880,14.1],["BFL","Meadows Field","Bakersfield","CA",35.4336,-119.0568,2587,15.5],["BGM","Greater Binghamton Airport","Binghamton","NY",42.2085,-75.9796,259,15.4],["BGR","Bangor International Airport","Bangor","ME",44.8074,-68.8281,363,12.7],["BHM","Birmingham-Shuttlesworth International Airport","Birmingham","AL",33.5629,-86.7536,12282,17.3],["BIL","Billings Logan International Airport","Billings","MT",45.8077,-108.5429,2851,10.3],["BIS","Bismarck Municipal Airport","Bismarck","ND",46.7741,-100.7467,3382,17.4],["BJI","Bemidji Regional Airport","Bemidji","MN",47.5094,-94.9337,664,11.3],["BLI","Bellingham International Airport","Bellingham","WA",48.7927,-122.5375,704,10.2],["BMI","Central Illinois Regional Airport at Bloomington-Normal","Bloomington","IL",40.478,-88.9159,2620,18.9],["BNA","Nashville International Airport","Nashville","TN",36.1245,-86.6782,46371,18.2],["BOI","Boise Airport (Boise Air Terminal)","Boise","ID",43.5644,-116.2228,11524,16.8],["BOS","Gen. Edward Lawrence Logan International Airport","Boston","MA",42.3644,-71.0052,104804,20.4],["BPT","Jack Brooks Regional Airport (Southeast Texas Regional)","Beaumont/Port Arthur","TX",29.9508,-94.0207,905,26.0],["BQK","Brunswick Golden Isles Airport","Brunswick","GA",31.259,-81.4663,869,17.3],["BQN","Rafael Hernández Airport","Aguadilla","PR",18.4949,-67.1294,1331,19.9],["BRD","Brainerd Lakes Regional Airport","Brainerd","MN",46.3979,-94.1372,582,17.0],["BRO","Brownsville/South Padre Island International Airport","Brownsville","TX",25.9068,-97.4259,2258,13.7],["BRW","Wiley Post-Will Rogers Memorial Airport","Barrow","AK",71.2854,-156.766,822,15.7],["BTM","Bert Mooney Airport","Butte","MT",45.9548,-112.4975,647,6.5],["BTR","Baton Rouge Metropolitan Airport","Baton Rouge","LA",30.5332,-91.1496,6983,22.3],["BTV","Burlington International Airport","Burlington","VT",44.473,-73.1503,2884,21.2],["BUF","Buffalo Niagara International Airport","Buffalo","NY",42.9405,-78.7322,16476,15.4],["BUR","Bob Hope Airport (Hollywood Burbank Airport)","Burbank","CA",34.2006,-118.3585,18527,14.5],["BWI","Baltimore-Washington International Airport","Baltimore","MD",39.1754,-76.6682,84329,22.6],["BZN","Bozeman Yellowstone International Airport (Gallatin Field Airport)","Bozeman","MT",45.7769,-111.153,3557,13.9],["CAE","Columbia Metropolitan Airport","Columbia","SC",33.9388,-81.1195,5026,19.1],["CAK","Akron-Canton Regional Airport","Akron","OH",40.9163,-81.4425,5974,13.9],["CDC","Cedar City Regional Airport","Cedar City","UT",37.701,-113.0986,572,11.0],["CDV","Merle K. (Mudhole) Smith Airport","Cordova","AK",60.4918,-145.4777,652,15.5],["CEC","Del Norte County Airport (Jack McNamara Field)","Crescent City","CA",41.7802,-124.2365,173,24.3],["CHA","Chattanooga Metropolitan Airport (Lovell Field)","Chattanooga","TN",35.0353,-85.2038,4125,18.3],["CHO","Charlottesville-Albemarle Airport","Charlottesville","VA",38.1386,-78.4529,2092,20.2],["CHS","Charleston International Airport/Charleston AFB","Charleston","SC",32.8987,-80.0405,11548,16.7],["CID","The Eastern Iowa Airport","Cedar Rapids","IA",41.8846,-91.7109,6588,21.3],["CIU","Chippewa County International Airport","Sault Ste. Marie","MI",46.2507,-84.4724,596,16.6],["CLD","McClellan-Palomar Airport","San Diego","CA",33.1272,-117.2787,628,16.1],["CLE","Cleveland Hopkins International Airport","Cleveland","OH",41.4109,-81.8494,33765,17.1],["CLL","Easterwood Airport","College Station","TX",30.5886,-96.3638,2200,13.0],["CLT","Charlotte Douglas International Airport","Charlotte","NC",35.214,-80.9431,99052,20.8],["CMH","Port Columbus International Airport","Columbus","OH",39.998,-82.8919,23557,18.2],["CMI","University of Illinois - Willard Airport","Champaign/Urbana","IL",40.0393,-88.2781,1994,18.1],["CMX","Houghton County Memorial Airport","Hancock","MI",47.1684,-88.4891,619,14.5],["CNY","Canyonlands Field","Moab","UT",38.755,-109.7548,205,2.0],["COD","Yellowstone Regional Airport","Cody","WY",44.5202,-109.0238,651,23.0],["COS","City of Colorado Springs Municipal Airport","Colorado Springs","CO",38.8058,-104.7002,6745,18.5],["COU","Columbia Regional Airport","Columbia","MO",38.8181,-92.2196,1241,21.9],["CPR","Natrona County International Airport","Casper","WY",42.9084,-106.4645,1744,11.6],["CRP","Corpus Christi International Airport","Corpus Christi","TX",27.7704,-97.5012,4716,18.4],["CRW","Yeager Airport","Charleston","WV",38.3732,-81.5932,2315,22.9],["CSG","Columbus Metropolitan Airport","Columbus","GA",32.5163,-84.9389,1060,16.6],["CVG","Cincinnati/Northern Kentucky International Airport","Covington","KY",39.0461,-84.6622,19467,19.5],["CWA","Central Wisconsin Airport","Mosinee","WI",44.7776,-89.6668,1361,16.7],["DAB","Daytona Beach International Airport","Daytona Beach","FL",29.1799,-81.0581,1486,11.0],["DAL","Dallas Love Field","Dallas","TX",32.8471,-96.8518,58672,22.5],["DAY","James M. Cox Dayton International Airport","Dayton","OH",39.9024,-84.2194,8362,18.3],["DBQ","Dubuque Regional Airport","Dubuque","IA",42.403,-90.7092,869,16.6],["DCA","Ronald Reagan Washington National Airport","Arlington","VA",38.8521,-77.0377,71579,18.3],["DEN","Denver International Airport","Denver","CO",39.8584,-104.667,193402,22.4],["DFW","Dallas/Fort Worth International Airport","Dallas-Fort Worth","TX",32.8959,-97.0372,232647,21.7],["DHN","Dothan Regional Airport","Dothan","AL",31.3213,-85.4496,1243,22.4],["DIK","Dickinson Theodore Roosevelt Regional Airport","Dickinson","ND",46.7974,-102.802,918,10.7],["DLG","Dillingham Airport","Dillingham","AK",59.0454,-158.5033,77,9.1],["DLH","Duluth International Airport","Duluth","MN",46.8421,-92.1937,1666,21.1],["DRO","Durango-La Plata County Airport","Durango","CO",37.1515,-107.7538,2019,18.1],["DSM","Des Moines International Airport","Des Moines","IA",41.5349,-93.6607,8101,19.7],["DTW","Detroit Metropolitan Airport","Detroit","MI",42.2121,-83.3488,106992,17.7],["DVL","Devils Lake Regional Airport","Devils Lake","ND",48.1142,-98.9088,466,12.2],["EAU","Chippewa Valley Regional Airport","Eau Claire","WI",44.8653,-91.4851,634,17.5],["EGE","Eagle County Regional Airport","Eagle","CO",39.6426,-106.9177,1198,23.5],["EKO","Elko Regional Airport","Elko","NV",40.8249,-115.7917,517,7.9],["ELM","Elmira/Corning Regional Airport","Elmira","NY",42.1599,-76.8914,2007,18.4],["ELP","El Paso International Airport","El Paso","TX",31.8067,-106.3778,11806,16.3],["ERI","Erie International Airport","Erie","PA",42.082,-80.1762,708,18.9],["ESC","Delta County Airport","Escanaba","MI",45.7227,-87.0937,554,9.4],["EUG","Eugene Airport (Mahlon Sweet Field)","Eugene","OR",44.1233,-123.2187,3558,15.9],["EVV","Evansville Regional Airport","Evansville","IN",38.038,-87.5306,3707,20.0],["EWN","Coastal Carolina Regional Airport (Craven County Regional)","New Bern","NC",35.073,-77.0429,565,15.0],["EWR","Newark Liberty International Airport","Newark","NJ",40.6925,-74.1687,98341,21.5],["EYW","Key West International Airport","Key West","FL",24.5561,-81.7596,1940,12.9],["FAI","Fairbanks International Airport","Fairbanks","AK",64.8137,-147.8597,2169,13.2],["FAR","Hector International Airport","Fargo","ND",46.9194,-96.815,5566,18.4],["FAT","Fresno Yosemite International Airport","Fresno","CA",36.7762,-119.7181,6924,20.0],["FAY","Fayetteville Regional Airport","Fayetteville","NC",34.9915,-78.88,1612,16.6],["FCA","Glacier Park International Airport","Kalispell","MT",48.3114,-114.2551,1996,11.2],["FLG","Flagstaff Pulliam Airport","Flagstaff","AZ",35.1384,-111.6712,1610,15.3],["FLL","Fort Lauderdale-Hollywood International Airport","Ft. Lauderdale","FL",26.0726,-80.1527,72580,18.9],["FNT","Bishop International Airport","Flint","MI",42.9655,-83.7435,4629,12.4],["FSD","Sioux Falls Regional Airport","Sioux Falls","SD",43.5814,-96.7417,5157,22.1],["FSM","Fort Smith Regional Airport","Fort Smith","AR",35.3366,-94.3674,1910,17.8],["FWA","Fort Wayne International Airport","Fort Wayne","IN",40.9785,-85.1951,5079,18.6],["GCC","Gillette-Campbell County Airport","Gillette","WY",44.3489,-105.5394,982,10.0],["GCK","Garden City Regional Airport","Garden City","KS",37.9275,-100.7244,637,19.2],["GEG","Spokane International Airport","Spokane","WA",47.6199,-117.5338,9440,14.0],["GFK","Grand Forks International Airport","Grand Forks","ND",47.9493,-97.1761,714,18.1],["GGG","East Texas Regional Airport","Longview","TX",32.3849,-94.7117,613,21.0],["GJT","Grand Junction Regional Airport (Walker Field)","Grand Junction","CO",39.1224,-108.5267,3122,12.1],["GNV","Gainesville Regional Airport","Gainesville","FL",29.6901,-82.2718,2635,19.6],["GPT","Gulfport-Biloxi International Airport","Gulfport-Biloxi","MS",30.4073,-89.0701,3514,14.3],["GRB","Green Bay-Austin Straubel International Airport","Green Bay","WI",44.4851,-88.1296,4720,16.6],["GRI","Central Nebraska Regional Airport","Grand Island","NE",40.9675,-98.3086,607,16.0],["GRK","Killeen-Fort Hood Regional Airport","Killeen","TX",31.0649,-97.8278,3869,16.7],["GRR","Gerald R. Ford International Airport","Grand Rapids","MI",42.8808,-85.5228,10541,16.0],["GSO","Piedmont Triad International Airport","Greensboro","NC",36.0977,-79.9373,6462,19.4],["GSP","Greenville-Spartanburg International Airport","Greer","SC",34.8957,-82.2189,6380,15.7],["GST","Gustavus Airport","Gustavus","AK",58.4244,-135.7074,76,44.7],["GTF","Great Falls International Airport","Great Falls","MT",47.482,-111.3707,1944,9.3],["GTR","Golden Triangle Regional Airport","Columbus-Starkville-West Point","MS",33.4503,-88.5914,912,19.7],["GUC","Gunnison-Crested Butte Regional Airport","Gunnison","CO",38.534,-106.9332,472,23.1],["GUM","Guam International Airport","Agana","GU",13.4834,-144.796,331,17.5],["HDN","Yampa Valley Airport (Yampa Valley Regional)","Hayden","CO",40.4812,-107.2177,686,22.9],["HIB","Range Regional Airport (Chisholm-Hibbing Airport)","Hibbing","MN",47.3866,-92.839,878,12.6],["HLN","Helena Regional Airport","Helena","MT",46.6068,-111.9827,1419,9.6],["HNL","Honolulu International Airport","Honolulu","HI",21.3187,-157.9224,42946,10.8],["HOB","Lea County Regional Airport","Hobbs","NM",32.6875,-103.217,547,12.6],["HOU","William P. Hobby Airport","Houston","TX",29.6454,-95.2789,51132,21.8],["HPN","Westchester County Airport","White Plains","NY",41.067,-73.7076,7132,24.7],["HRL","Valley International Airport","Harlingen","TX",26.2285,-97.6544,3021,11.6],["HSV","Huntsville International Airport","Huntsville","AL",34.6405,-86.7731,4423,15.6],["HYA","Barnstable Municipal Airport","Hyannis","MA",41.6693,-70.2804,82,19.5],["HYS","Hays Regional Airport","Hays","KS",38.8449,-99.274,557,18.7],["IAD","Washington Dulles International Airport","Chantilly","VA",38.9445,-77.4558,33664,20.8],["IAG","Niagara Falls International Airport","Niagara Falls","NY",43.1073,-78.9454,312,22.8],["IAH","George Bush Intercontinental Airport","Houston","TX",29.9805,-95.3397,144019,21.3],["ICT","Wichita Dwight D. Eisenhower National Airport (Wichita Mid-Continent Airport)","Wichita","KS",37.65,-97.433,7877,19.6],["IDA","Idaho Falls Regional Airport","Idaho Falls","ID",43.5146,-112.0702,2225,10.7],["ILG","Wilmington Airport","Wilmington","DE",39.6787,-75.6065,95,38.9],["ILM","Wilmington International Airport","Wilmington","NC",34.2706,-77.9026,1838,14.5],["IMT","Ford Airport","Iron Mountain/Kingsford","MI",45.8184,-88.1145,606,11.6],["IND","Indianapolis International Airport","Indianapolis","IN",39.7173,-86.2944,25048,16.3],["INL","Falls International Airport","International Falls","MN",48.5662,-93.4031,556,12.9],["ISN","Sloulin Field International Airport","Williston","ND",48.1779,-103.6423,2479,15.2],["ISP","Long Island MacArthur Airport","Islip","NY",40.7952,-73.1002,4238,17.1],["ITH","Ithaca Tompkins Regional Airport","Ithaca","NY",42.491,-76.4584,30,16.7],["ITO","Hilo International Airport","Hilo","HI",19.7203,-155.0485,5708,8.5],["JAC","Jackson Hole Airport","Jackson","WY",43.6073,-110.7377,3444,16.5],["JAN","Jackson-Evers International Airport","Jackson","MS",32.3112,-90.0759,6905,17.9],["JAX","Jacksonville International Airport","Jacksonville","FL",30.4941,-81.6879,17777,16.3],["JFK","John F. Kennedy International Airport (New York International Airport)","New York","NY",40.6397,-73.7789,91663,22.1],["JLN","Joplin Regional Airport","Joplin","MO",37.1518,-94.4983,629,21.6],["JMS","Jamestown Regional Airport","Jamestown","ND",46.9297,-98.6782,743,17.6],["JNU","Juneau International Airport","Juneau","AK",58.355,-134.5763,4031,18.1],["KOA","Kona International Airport at Keahole","Kailua/Kona","HI",19.7388,-156.0456,11052,10.5],["KTN","Ketchikan International Airport","Ketchikan","AK",55.3556,-131.7137,2287,17.9],["LAN","Capital Region International Airport ( Lansing Capital City)","Lansing","MI",42.7787,-84.5874,1800,18.7],["LAR","Laramie Regional Airport","Laramie","WY",41.312,-105.675,556,12.6],["LAS","McCarran International Airport","Las Vegas","NV",36.0804,-115.1523,131937,20.6],["LAW","Lawton-Fort Sill Regional Airport","Lawton","OK",34.5677,-98.4166,1236,18.0],["LAX","Los Angeles International Airport","Los Angeles","CA",33.9425,-118.4081,192003,21.0],["LBB","Lubbock Preston Smith International Airport","Lubbock","TX",33.6636,-101.8228,4458,16.5],["LBE","Arnold Palmer Regional Airport","Latrobe","PA",40.2759,-79.4048,1245,24.0],["LCH","Lake Charles Regional Airport","Lake Charles","LA",30.1261,-93.2234,1802,13.8],["LEX","Blue Grass Airport","Lexington","KY",38.037,-84.6054,5800,15.9],["LFT","Lafayette Regional Airport","Lafayette","LA",30.2053,-91.9877,5005,19.6],["LGA","LaGuardia Airport (Marine Air Terminal)","New York","NY",40.7772,-73.8726,94834,23.9],["LGB","Long Beach Airport (Daugherty Field)","Long Beach","CA",33.8177,-118.1516,8704,18.0],["LIH","Lihue Airport","Lihue","HI",21.976,-159.339,10487,9.7],["LIT","Bill and Hillary Clinton National Airport (Adams Field)","Little Rock","AR",34.7294,-92.2242,10132,19.2],["LNK","Lincoln Airport (Lincoln Municipal)","Lincoln","NE",40.851,-96.7592,2564,16.0],["LRD","Laredo International Airport","Laredo","TX",27.5437,-99.4615,2127,13.6],["LSE","La Crosse Regional Airport","La Crosse","WI",43.8794,-91.2565,1581,16.3],["LWS","Lewiston-Nez Perce County Airport","Lewiston","ID",46.3745,-117.0154,588,4.4],["MAF","Midland International Airport","Midland","TX",31.9425,-102.2019,7252,17.4],["MBS","MBS International Airport","Saginaw","MI",43.5329,-84.0797,1654,17.2],["MCI","Kansas City International Airport","Kansas City","MO",39.2976,-94.7139,38106,17.0],["MCO","Orlando International Airport","Orlando","FL",28.4289,-81.316,109532,20.4],["MDT","Harrisburg International Airport","Harrisburg","PA",40.1935,-76.7634,3210,15.4],["MDW","Chicago Midway International Airport","Chicago","IL",41.786,-87.7524,78685,22.0],["MEI","Meridian Regional Airport","Meridian","MS",32.3331,-88.7512,888,21.7],["MEM","Memphis International Airport","Memphis","TN",35.0424,-89.9767,14381,17.4],["MFE","McAllen-Miller International Airport (McAllen Miller International)","McAllen","TX",26.1758,-98.2386,3294,14.7],["MFR","Rogue Valley International Airport","Medford","OR",42.3742,-122.8735,2430,17.2],["MGM","Montgomery Regional Airport","Montgomery","AL",32.3006,-86.394,3107,20.4],["MHK","Manhattan Regional Airport","Manhattan","KS",39.141,-96.6708,1562,17.2],["MHT","Manchester-Boston Regional Airport","Manchester","NH",42.9345,-71.4371,6115,14.7],["MIA","Miami International Airport","Miami","FL",25.7933,-80.2906,68301,23.1],["MKE","General Mitchell International Airport","Milwaukee","WI",42.9472,-87.8966,29172,17.1],["MKG","Muskegon County Airport","Muskegon","MI",43.1695,-86.2382,618,21.2],["MLB","Melbourne International Airport","Melbourne","FL",28.1028,-80.6458,1322,13.0],["MLI","Quad City International Airport","Moline","IL",41.4485,-90.5075,3619,20.6],["MLU","Monroe Regional Airport","Monroe","LA",32.5109,-92.0377,2876,18.4],["MMH","Mammoth Yosemite Airport","Mammoth Lakes","CA",37.624,-118.8378,140,30.0],["MOB","Mobile Regional Airport","Mobile","AL",30.6914,-88.2428,4905,18.9],["MOT","Minot International Airport","Minot","ND",48.2594,-101.2803,1820,15.1],["MQT","Sawyer International Airport","Marquette","MI",46.3536,-87.3954,296,19.3],["MRY","Monterey Regional Airport (Monterey Peninsula Airport)","Monterey","CA",36.587,-121.843,2836,17.4],["MSN","Dane County Regional Airport","Madison","WI",43.1399,-89.3375,8830,16.3],["MSO","Missoula International Airport","Missoula","MT",46.9163,-114.0906,2053,10.9],["MSP","Minneapolis-Saint Paul International Airport","Minneapolis","MN",44.8805,-93.2169,111055,16.4],["MSY","Louis Armstrong New Orleans International Airport","New Orleans","LA",29.9934,-90.258,38292,16.9],["MTJ","Montrose Regional Airport","Montrose","CO",38.5089,-107.8938,966,17.6],["MVY","Martha's Vineyard Airport","Marthas Vineyard","MA",41.393,-70.6143,205,24.9],["MYR","Myrtle Beach International Airport","Myrtle Beach","SC",33.6797,-78.9283,4725,22.2],["OAJ","Albert J. Ellis Airport","Jacksonville","NC",34.8292,-77.6121,1118,17.8],["OAK","Oakland International Airport","Oakland","CA",37.7213,-122.2207,41669,20.6],["OGG","Kahului Airport","Kahului","HI",20.8986,-156.4305,20477,13.2],["OKC","Will Rogers World Airport","Oklahoma City","OK",35.3931,-97.6007,15797,17.6],["OMA","Eppley Airfield","Omaha","NE",41.3025,-95.8942,16442,16.8],["OME","Nome Airport","Nome","AK",64.5122,-165.4452,632,22.2],["ONT","Ontario International Airport","Ontario","CA",34.056,-117.6012,17769,16.8],["ORD","Chicago O'Hare International Airport","Chicago","IL",41.9796,-87.9045,276554,24.1],["ORF","Norfolk International Airport","Norfolk","VA",36.8946,-76.2012,9084,17.0],["ORH","Worcester Regional Airport","Worcester","MA",42.2673,-71.8757,632,19.1],["OTH","Southwest Oregon Regional Airport (North Bend Municipal)","North Bend","OR",43.4171,-124.246,264,27.3],["OTZ","Ralph Wien Memorial Airport","Kotzebue","AK",66.8847,-162.5985,633,22.7],["PAH","Barkley Regional Airport","Paducah","KY",37.0608,-88.7738,622,13.7],["PBI","Palm Beach International Airport","West Palm Beach","FL",26.6832,-80.0956,22134,21.8],["PDX","Portland International Airport","Portland","OR",45.5887,-122.5975,46777,13.6],["PHF","Newport News/Williamsburg International Airport","Newport News","VA",37.1319,-76.493,1229,19.4],["PHL","Philadelphia International Airport","Philadelphia","PA",39.8719,-75.2411,64751,21.9],["PHX","Phoenix Sky Harbor International Airport","Phoenix","AZ",33.4342,-112.0081,145552,18.8],["PIA","General Wayne A. Downing Peoria International Airport","Peoria","IL",40.6642,-89.6933,4490,19.7],["PIB","Hattiesburg-Laurel Regional Airport","Hattiesburg-Laurel","MS",31.4672,-89.3371,563,18.5],["PIH","Pocatello Regional Airport","Pocatello","ID",42.9113,-112.5959,652,9.0],["PIT","Pittsburgh International Airport","Pittsburgh","PA",40.4915,-80.2329,23669,14.5],["PLN","Pellston Regional Airport of Emmet County","Pellston","MI",45.5709,-84.7967,730,13.7],["PNS","Pensacola International Airport (Pensacola Gulf Coast Regional Airport)","Pensacola","FL",30.4733,-87.1874,6403,16.1],["PPG","Pago Pago International Airport (Tafuna Airport)","Pago Pago","AS",14.331,-170.7105,106,29.2],["PSC","Tri-Cities Airport","Pasco","WA",46.2647,-119.119,2394,13.0],["PSE","Mercedita Airport","Ponce","PR",18.0083,-66.563,738,14.1],["PSG","Petersburg James A. Johnson Airport","Petersburg","AK",56.8017,-132.9453,652,20.7],["PSP","Palm Springs International Airport","Palm Springs","CA",33.8292,-116.5062,8865,17.7],["PUB","Pueblo Memorial Airport","Pueblo","CO",38.2891,-104.4966,253,16.2],["PVD","Theodore Francis Green State Airport","Providence","RI",41.724,-71.4282,10757,15.9],["PWM","Portland International Jetport","Portland","ME",43.6462,-70.3088,4529,17.3],["RAP","Rapid City Regional Airport","Rapid City","SD",44.0453,-103.0574,3197,16.4],["RDD","Redding Municipal Airport","Redding","CA",40.509,-122.2934,706,14.4],["RDM","Redmond Municipal Airport (Roberts Field)","Redmond","OR",44.2541,-121.15,2119,14.0],["RDU","Raleigh-Durham International Airport","Raleigh","NC",35.8776,-78.7875,31074,18.4],["RHI","Rhinelander-Oneida County Airport","Rhinelander","WI",45.6312,-89.4674,937,24.1],["RIC","Richmond International Airport","Richmond","VA",37.5052,-77.3197,14887,18.7],["RKS","Rock Springs-Sweetwater County Airport","Rock Springs","WY",41.5942,-109.0652,670,10.9],["RNO","Reno/Tahoe International Airport","Reno","NV",39.4986,-119.7681,12851,18.0],["ROA","Roanoke Regional Airport (Woodrum Field)","Roanoke","VA",37.3255,-79.9754,2217,19.3],["ROC","Greater Rochester International Airport","Rochester","NY",43.1189,-77.6724,7240,16.4],["ROW","Roswell International Air Center","Roswell","NM",33.3016,-104.5306,915,17.5],["RST","Rochester International Airport","Rochester","MN",43.9088,-92.498,1971,20.2],["RSW","Southwest Florida International Airport","Ft. Myers","FL",26.5362,-81.7552,26938,18.0],["SAF","Santa Fe Municipal Airport","Santa Fe","NM",35.6168,-106.0881,1435,21.0],["SAN","San Diego International Airport (Lindbergh Field)","San Diego","CA",32.7336,-117.1897,69270,17.7],["SAT","San Antonio International Airport","San Antonio","TX",29.5337,-98.4698,29375,15.2],["SAV","Savannah/Hilton Head International Airport","Savannah","GA",32.1276,-81.2021,7372,19.1],["SBA","Santa Barbara Municipal Airport (Santa Barbara Airport)","Santa Barbara","CA",34.4262,-119.8404,5878,17.7],["SBN","South Bend International Airport (South Bend Regional)","South Bend","IN",41.709,-86.3185,4343,18.6],["SBP","San Luis Obispo County Regional Airport (McChesney Field)","San Luis Obispo","CA",35.2371,-120.6424,3063,18.9],["SCC","Deadhorse Airport (Prudhoe Bay Airport)","Deadhorse","AK",70.1948,-148.4652,816,13.5],["SCE","University Park Airport","State College","PA",40.8512,-77.8463,882,18.0],["SDF","Louisville International Airport (Standiford Field)","Louisville","KY",38.1744,-85.736,9940,17.2],["SEA","Seattle-Tacoma International Airport","Seattle","WA",47.449,-122.3093,110178,16.8],["SFO","San Francisco International Airport","San Francisco","CA",37.619,-122.3748,145491,20.3],["SGF","Springfield-Branson National Airport","Springfield","MO",37.2443,-93.3869,6035,20.8],["SGU","St. George Regional Airport","St George","UT",37.0906,-113.5931,1770,11.0],["SHV","Shreveport Regional Airport","Shreveport","LA",32.4466,-93.8256,5932,20.6],["SIT","Sitka Rocky Gutierrez Airport","Sitka","AK",57.0471,-135.3616,1322,14.9],["SJC","Norman Y. Mineta San José International Airport","San Jose","CA",37.3619,-121.929,37708,18.0],["SJT","San Angelo Regional Airport (Mathis Field)","San Angelo","TX",31.3577,-100.4963,1550,18.6],["SJU","Luis Muñoz Marín International Airport","San Juan","PR",18.4394,-66.0018,24399,17.7],["SLC","Salt Lake City International Airport","Salt Lake City","UT",40.7884,-111.9778,96505,13.6],["SMF","Sacramento International Airport","Sacramento","CA",38.6954,-121.5908,36788,17.8],["SMX","Santa Maria Public Airport (Capt G. Allan Hancock Field)","Santa Maria","CA",34.8993,-120.4576,652,16.7],["SNA","John Wayne Airport (Orange County Airport)","Santa Ana","CA",33.6757,-117.8682,36708,14.8],["SPI","Abraham Lincoln Capital Airport","Springfield","IL",39.8439,-89.6776,1517,17.8],["SPS","Wichita Falls Municipal Airport/Sheppard AFB","Wichita Falls","TX",33.9888,-98.4919,1170,17.9],["SRQ","Sarasota-Bradenton International Airport","Sarasota","FL",27.3953,-82.5541,3318,16.1],["STC","St. Cloud Regional Airport","St Cloud","MN",45.5453,-94.0583,77,31.2],["STL","St. Louis International Airport at Lambert Field","St Louis","MO",38.7477,-90.36,46181,18.8],["STT","Cyril E. King Airport","Charlotte Amalie","VI",18.3373,-64.9734,4171,19.0],["STX","Henry E. Rohlsen Airport","Christiansted","VI",17.7019,-64.7986,932,20.4],["SUN","Friedman Memorial Airport","Hailey","ID",43.5048,-114.2966,867,13.7],["SUX","Sioux Gateway Airport","Sioux City","IA",42.4026,-96.3844,589,19.9],["SWF","Stewart International Airport","Newburgh","NY",41.5041,-74.1048,678,20.1],["SYR","Syracuse Hancock International Airport","Syracuse","NY",43.1112,-76.1063,5447,16.7],["TLH","Tallahassee International Airport","Tallahassee","FL",30.3965,-84.3503,3141,15.8],["TOL","Toledo Express Airport","Toledo","OH",41.5868,-83.8078,897,15.8],["TPA","Tampa International Airport","Tampa","FL",27.9755,-82.5332,63077,18.1],["TRI","Tri-Cities Regional Airport","Bristol","TN",36.4752,-82.4074,1906,16.4],["TTN","Trenton Mercer Airport","Trenton","NJ",40.2767,-74.8135,2771,23.8],["TUL","Tulsa International Airport","Tulsa","OK",36.1984,-95.8882,13701,17.5],["TUS","Tucson International Airport","Tucson","AZ",32.1161,-110.941,14922,15.2],["TVC","Cherry Capital Airport","Traverse City","MI",44.7414,-85.5822,2660,15.3],["TWF","Magic Valley Regional Airport (Joslin Field)","Twin Falls","ID",42.4818,-114.4877,805,10.6],["TXK","Texarkana Regional Airport (Webb Field)","Texarkana","AR",33.4537,-93.991,918,16.1],["TYR","Tyler Pounds Regional Airport","Tyler","TX",32.3541,-95.4024,2199,18.1],["TYS","McGhee Tyson Airport","Knoxville","TN",35.8125,-83.9929,6754,21.5],["VEL","Valdez Airport","Vernal","UT",40.4409,-109.5099,200,3.5],["VLD","Valdosta Regional Airport","Valdosta","GA",30.7825,-83.2767,925,16.2],["VPS","Destin-Fort Walton Beach Airport/Eglin AFB","Valparaiso","FL",30.4833,-86.5254,4744,17.1],["WRG","Wrangell Airport","Wrangell","AK",56.4843,-132.3698,649,17.6],["WYS","Westerly State Airport","West Yellowstone","MT",44.6884,-111.1176,208,7.2],["XNA","Northwest Arkansas Regional Airport","Fayetteville/Springdale/Rogers","AR",36.2819,-94.3068,8963,22.6],["YAK","Yakutat Airport","Yakutat","AK",59.5034,-139.6602,650,10.9],["YUM","Yuma International Airport","Yuma","AZ",32.6566,-114.606,1854,10.8]]};
+const AVG = D.totales.pct_retrasados;
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MESES_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const CAUSAS = [
+  {k:'late', n:'Avión llegó tarde del vuelo anterior', c:'#26352F'},
+  {k:'airline', n:'Aerolínea', c:'#A88D70'},
+  {k:'system', n:'Sistema aéreo', c:'#8FA89A'},
+  {k:'weather', n:'Clima extremo', c:'#B4573C'},
+  {k:'security', n:'Seguridad', c:'#292A28'}
+];
+const fmt = n => n.toLocaleString('es-CO');
+const pc = n => n.toFixed(1).replace('.', ',') + ' %';
+const dif = n => { const d = n - AVG; return (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(1).replace('.', ',') + ' pts'; };
+const $ = id => document.getElementById(id);
+const tip = $('tip');
+function showTip(html, e){ tip.innerHTML = html; tip.style.opacity = 1; moveTip(e); }
+function moveTip(e){ const x = Math.min(e.clientX + 14, innerWidth - 270); tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+function bindTip(el, html){ el.addEventListener('mousemove', e => showTip(typeof html === 'function' ? html() : html, e)); el.addEventListener('mouseleave', hideTip); }
+const NS = 'http://www.w3.org/2000/svg';
+function S(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+/* ---------- KPIs ---------- */
+(function(){
+  const t = D.totales;
+  const k = [[fmt(t.vuelos), 'vuelos analizados en 2015'], [pc(t.pct_retrasados), 'llegaron 15 min o más tarde'],
+             [t.pct_cancelados.toFixed(2).replace('.',',')+' %', 'vuelos cancelados'], [t.pct_desviados.toFixed(2).replace('.',',')+' %', 'vuelos desviados'], [fmt(D.aeropuertos.length), 'aeropuertos con coordenadas']];
+  $('kpis').innerHTML = k.map(x => `<div class="kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+})();
+
+/* ---------- Cuándo: mes y hora ---------- */
+let vista = 'mes', metricaMes = 'pct', selMes = null;
+function barChart(el, vals, labels, opts){
+  const W = 760, H = 330, L = 44, R = 14, T = 22, B = 34, max = opts.max;
+  const svg = S('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opts.aria});
+  const y = v => T + (H - T - B) * (1 - v / max);
+  for (let g = 0; g <= max; g += opts.step){
+    S('line', {x1: L, x2: W - R, y1: y(g), y2: y(g), stroke: 'rgba(41,42,40,.12)'}, svg);
+    S('text', {x: L - 8, y: y(g) + 4, 'text-anchor': 'end', class: 'axis'}, svg).textContent = g + ' %';
+  }
+  const bw = (W - L - R) / vals.length;
+  vals.forEach((v, i) => {
+    const x = L + i * bw + bw * .14, w = bw * .72;
+    const r = S('rect', {x, y: y(v), width: w, height: y(0) - y(v), rx: 2, fill: v > AVG ? '#B4573C' : '#26352F', opacity: opts.dim && opts.dim(i) ? .3 : (selMes !== null && opts.sel && i !== selMes ? .45 : 1), tabindex: 0}, svg);
+    if (opts.sel){ r.style.cursor = 'pointer'; r.addEventListener('click', () => { selMes = selMes === i ? null : i; renderMes(); }); }
+    bindTip(r, () => opts.tip(i, v));
+    r.addEventListener('focus', ev => { const b = r.getBoundingClientRect(); showTip(opts.tip(i, v), {clientX: b.left + b.width / 2, clientY: b.top}); });
+    r.addEventListener('blur', hideTip);
+    S('text', {x: x + w / 2, y: H - 12, 'text-anchor': 'middle', class: 'axis'}, svg).textContent = labels[i];
+  });
+  S('line', {x1: L, x2: W - R, y1: y(AVG), y2: y(AVG), stroke: '#7E6446', 'stroke-width': 1.6, 'stroke-dasharray': '5 4'}, svg);
+  const lt = S('text', {x: W - R, y: y(AVG) - 6, 'text-anchor': 'end', fill: '#7E6446', 'font-size': 12, 'font-weight': 600}, svg);
+  lt.textContent = 'Promedio ' + pc(AVG);
+  el.replaceChildren(svg);
+}
+function stackChart(el){
+  const W = 760, H = 330, L = 44, R = 14, T = 16, B = 34;
+  const svg = S('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Causas del retraso por mes, como porcentaje de los minutos de retraso'});
+  const y = v => T + (H - T - B) * (1 - v / 100);
+  for (let g = 0; g <= 100; g += 20){
+    S('line', {x1: L, x2: W - R, y1: y(g), y2: y(g), stroke: 'rgba(41,42,40,.12)'}, svg);
+    S('text', {x: L - 8, y: y(g) + 4, 'text-anchor': 'end', class: 'axis'}, svg).textContent = g + ' %';
+  }
+  const bw = (W - L - R) / 12;
+  for (let i = 0; i < 12; i++){
+    let acc = 0; const x = L + i * bw + bw * .14, w = bw * .72;
+    CAUSAS.forEach(c => {
+      const v = D.causas[c.k][i];
+      const r = S('rect', {x, y: y(acc + v), width: w, height: y(acc) - y(acc + v), fill: c.c, opacity: selMes !== null && i !== selMes ? .45 : 1}, svg);
+      r.style.cursor = 'pointer';
+      r.addEventListener('click', () => { selMes = selMes === i ? null : i; renderMes(); });
+      bindTip(r, () => `<b>${MESES_L[i]}</b><br>${c.n}: ${pc(v)} de los minutos de retraso`);
+      acc += v;
+    });
+    S('text', {x: x + w / 2, y: H - 12, 'text-anchor': 'middle', class: 'axis'}, svg).textContent = MESES[i];
+  }
+  el.replaceChildren(svg);
+}
+function renderMes(){
+  const el = $('chart-mes');
+  if (metricaMes === 'pct'){
+    barChart(el, D.mes_pct, MESES, {max: 30, step: 5, aria: 'Porcentaje de vuelos retrasados por mes', sel: true,
+      tip: (i, v) => `<b>${MESES_L[i]}</b><br>${pc(v)} de vuelos retrasados<br>${dif(v)} frente al promedio<br><i>Clic para ver las causas</i>`});
+  } else stackChart(el);
+  const c = $('causa-mes');
+  if (selMes === null){
+    c.innerHTML = metricaMes === 'pct'
+      ? '<b>Haz clic en un mes</b> para ver por qué se retrasaron sus vuelos. Octubre (12,4 %) y septiembre (13,0 %) son los más puntuales; junio (23,5 %) y febrero (23,3 %), los peores.'
+      : 'Reparto de los <b>minutos</b> de retraso (solo vuelos con llegada 15 min o más tarde). El efecto en cadena pesa más cada mes; el clima extremo llega a su máximo en febrero (7,3 %). Clic en una barra para fijar un mes.';
+  } else {
+    const parts = CAUSAS.map(k => ({...k, v: D.causas[k.k][selMes]}));
+    c.innerHTML = `<b>${MESES_L[selMes][0].toUpperCase() + MESES_L[selMes].slice(1)}</b> · ${pc(D.mes_pct[selMes])} de vuelos retrasados · causas (% de los minutos de retraso):
+      <div class="stack">${parts.map(p => `<span style="width:${p.v}%;background:${p.c}" title="${p.n}: ${pc(p.v)}"></span>`).join('')}</div>
+      <div class="legend">${parts.map(p => `<span><i style="background:${p.c}"></i>${p.n} ${pc(p.v)}</span>`).join('')}</div>`;
+  }
+}
+function renderHora(){
+  barChart($('chart-hora'), D.hora_pct, D.hora_pct.map((_, h) => h), {max: 30, step: 5, aria: 'Porcentaje de vuelos retrasados por hora programada de salida', dim: i => i <= 4,
+    tip: (i, v) => `<b>${String(i).padStart(2, '0')}:00 h</b><br>${pc(v)} retrasados<br>${dif(v)} frente al promedio${i <= 4 ? '<br><i>Pocos vuelos: no se interpreta</i>' : ''}`});
+}
+function setVista(v){
+  vista = v; $('t-mes').setAttribute('aria-pressed', v === 'mes'); $('t-hora').setAttribute('aria-pressed', v === 'hora');
+  $('vista-mes').hidden = v !== 'mes'; $('vista-hora').hidden = v !== 'hora'; hideTip();
+  if (v === 'hora') renderHora(); else renderMes();
+}
+$('t-mes').onclick = () => setVista('mes'); $('t-hora').onclick = () => setVista('hora');
+$('m-pct').onclick = () => { metricaMes = 'pct'; $('m-pct').setAttribute('aria-pressed', true); $('m-causas').setAttribute('aria-pressed', false); renderMes(); };
+$('m-causas').onclick = () => { metricaMes = 'causas'; $('m-causas').setAttribute('aria-pressed', true); $('m-pct').setAttribute('aria-pressed', false); renderMes(); };
+
+/* ---------- Aerolíneas ---------- */
+let selAir = 'NK';
+function renderAir(){
+  const maxv = 32;
+  $('airlines').innerHTML = D.aerolineas.map(a => `
+    <button class="row" data-c="${a[0]}" aria-pressed="${a[0] === selAir}">
+      <span class="nm">${a[1]}</span>
+      <span class="track"><span class="fill" style="width:${a[3] / maxv * 100}%;background:${a[3] > AVG ? '#B4573C' : '#26352F'}"></span><span class="avgline" style="left:${AVG / maxv * 100}%"></span></span>
+      <span class="v">${pc(a[3])}</span></button>`).join('');
+  document.querySelectorAll('#airlines .row').forEach(b => b.onclick = () => { selAir = b.dataset.c; renderAir(); });
+  const a = D.aerolineas.find(x => x[0] === selAir);
+  const d = a[3] - AVG, rank = D.aerolineas.findIndex(x => x[0] === selAir) + 1;
+  $('airline-card').innerHTML = `<h3>Aerolínea seleccionada</h3>
+    <div class="big">${a[1]}</div>
+    <p class="note" style="margin-top:4px">Código ${a[0]} · puesto ${rank} de 14 (1 = más retrasos)</p>
+    <dl class="stat">
+      <dt>Vuelos operados</dt><dd>${fmt(a[2])}</dd>
+      <dt>Retrasados (≥ 15 min)</dt><dd>${pc(a[3])}</dd>
+      <dt>Frente al promedio</dt><dd class="${d > 0 ? 'pos' : 'neg'}">${dif(a[3])}</dd>
+      <dt>Peso en el total</dt><dd>${pc(a[2] / D.totales.operados * 100)}</dd>
+    </dl>
+    <p class="note" style="margin-top:14px">${a[2] < 100000 ? 'Es una aerolínea pequeña (menos de 100.000 vuelos): su porcentaje se mueve más con pocos casos.' : 'Con más de 100.000 vuelos, su porcentaje es estable.'}</p>`;
+}
+
+/* ---------- Mapa ---------- */
+const UMBRALES = [0, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+const ST50 = 'AL AZ AR CA CO CT DE DC FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
+function proj(a){
+  const st = a[3], lat = a[4], lon = a[5];
+  if (st === 'AK') return [24 + (lon + 176.7) * 3.4, 412 + (71.3 - lat) * 4.4];
+  if (st === 'HI') return [250 + (lon + 159.4) * 16, 458 + (22 - lat) * 16];
+  if (st === 'PR' || st === 'VI') return [846 + (lon + 67.5) * 22, 478 + (18.6 - lat) * 22];
+  if (ST50.includes(st)) return [40 + (lon + 125) * 14.4, 30 + (50 - lat) * 18];
+  return null;
+}
+function colorFor(p){
+  const c0 = [79, 122, 98], c1 = [232, 226, 212], c2 = [180, 87, 60];
+  const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const c = p <= AVG ? lerp(c0, c1, Math.max(0, (p - 8) / (AVG - 8))) : lerp(c1, c2, Math.min(1, (p - AVG) / (30 - AVG)));
+  return `rgb(${c})`;
+}
+let minIdx = 4, selAp = null;
+function visibles(){ return D.aeropuertos.filter(a => a[6] >= UMBRALES[minIdx]); }
+function renderMapa(){
+  const svg = $('mapa'); svg.replaceChildren();
+  // marcos de los recuadros
+  [['Alaska', 14, 396, 190, 112], ['Hawái', 232, 440, 100, 66], ['Puerto Rico e Islas Vírgenes', 812, 452, 118, 60]].forEach(f => {
+    S('rect', {x: f[1], y: f[2], width: f[3], height: f[4], fill: 'none', stroke: 'rgba(41,42,40,.18)', rx: 3}, svg);
+    S('text', {x: f[1] + 6, y: f[2] + 13, class: 'axis', 'font-size': 11}, svg).textContent = f[0];
+  });
+  const vis = visibles().filter(a => proj(a)).sort((a, b) => b[6] - a[6]);
+  vis.forEach(a => {
+    const [x, y] = proj(a);
+    const r = Math.max(2.6, Math.min(20, 1.4 + Math.sqrt(a[6]) / 30));
+    const c = S('circle', {cx: x, cy: y, r, fill: colorFor(a[7]), 'fill-opacity': .88, stroke: selAp === a[0] ? '#000' : '#26352F', 'stroke-width': selAp === a[0] ? 3 : .6, tabindex: 0, 'aria-label': `${a[0]} ${a[2]}`}, svg);
+    c.addEventListener('click', () => selectAp(a[0]));
+    c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectAp(a[0]); } });
+    bindTip(c, () => `<b>${a[0]} · ${a[2]}, ${a[3]}</b><br>${a[1]}<br>${fmt(a[6])} vuelos · ${pc(a[7])} retrasados (${dif(a[7])})`);
+  });
+  const n = visibles().length;
+  $('minv-l').textContent = `≥ ${fmt(UMBRALES[minIdx])} vuelos · ${n} aeropuertos` + (UMBRALES[minIdx] < 5000 ? ' · con pocos vuelos el % es inestable' : '');
+  $('map-note').textContent = `Datos de 11 meses (sin octubre). Se dibujan ${vis.length} de ${n} aeropuertos visibles; los demás, de territorios del Pacífico, están en la búsqueda.`;
+  renderPanel();
+}
+function selectAp(code){ selAp = code; renderMapa(); }
+function renderPanel(){
+  const vis = visibles().slice().sort((a, b) => b[7] - a[7]);
+  const a = selAp ? D.aeropuertos.find(x => x[0] === selAp) : null;
+  let html = '';
+  if (a){
+    const pos = vis.findIndex(x => x[0] === a[0]) + 1;
+    html += `<h3>Aeropuerto seleccionado</h3><div class="big">${a[0]}</div>
+      <p style="margin-top:4px">${a[1]}</p><p class="note" style="margin-top:0">${a[2]}, ${a[3]}</p>
+      <dl class="stat"><dt>Vuelos (11 meses)</dt><dd>${fmt(a[6])}</dd><dt>Retrasados</dt><dd>${pc(a[7])}</dd>
+      <dt>Frente al promedio</dt><dd class="${a[7] > AVG ? 'pos' : 'neg'}">${dif(a[7])}</dd>
+      <dt>Puesto en el filtro actual</dt><dd>${pos ? pos + ' de ' + vis.length : 'fuera del filtro'}</dd></dl>`;
+    if (a[6] < 5000) html += `<p class="note">Menos de 5.000 vuelos: el porcentaje puede variar mucho de un año a otro.</p>`;
+  } else html += `<h3>Aeropuerto</h3><p class="note">Haz clic en un punto del mapa o búscalo por código o ciudad.</p>`;
+  const li = x => `<li><button data-c="${x[0]}"><code>${x[0]}</code><span>${x[2]}, ${x[3]}</span><em>${pc(x[7])}</em></button></li>`;
+  html += `<h3>Más retrasos (filtro actual)</h3><ul class="rank">${vis.slice(0, 5).map(li).join('')}</ul>
+           <h3>Menos retrasos (filtro actual)</h3><ul class="rank">${vis.slice(-5).reverse().map(li).join('')}</ul>`;
+  $('ap-panel').innerHTML = html;
+  document.querySelectorAll('#ap-panel .rank button').forEach(b => b.onclick = () => selectAp(b.dataset.c));
+}
+$('minv').oninput = e => { minIdx = +e.target.value; renderMapa(); };
+$('aps').innerHTML = D.aeropuertos.map(a => `<option value="${a[0]} · ${a[2]}, ${a[3]}">`).join('');
+$('busca').addEventListener('change', e => {
+  const q = e.target.value.trim().toLowerCase(); if (!q) return;
+  const code = q.split(' ')[0];
+  const a = D.aeropuertos.find(x => x[0].toLowerCase() === code) || D.aeropuertos.find(x => (x[2] + ' ' + x[1]).toLowerCase().includes(q));
+  if (a){ const idx = UMBRALES.findIndex((u, i) => u <= a[6] && (UMBRALES[i + 1] === undefined || UMBRALES[i + 1] > a[6])); if (a[6] < UMBRALES[minIdx]){ minIdx = Math.max(0, idx); $('minv').value = minIdx; } selectAp(a[0]); }
+});
+
+setVista('mes'); renderAir(); renderMapa();
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 **Análisis de 5,8 millones de vuelos comerciales: cuándo, dónde y con qué aerolíneas se retrasan, y por qué.**
 
-> 🚧 **Proyecto en construcción.** Las Fases 1 y 2 están terminadas. Las demás están en la [hoja de ruta](#-hoja-de-ruta).
+> 🚧 **Proyecto en construcción.** Las Fases 1 y 2 y la primera versión del dashboard están terminadas. Las demás están en la [hoja de ruta](#-hoja-de-ruta).
 
 ![Python](https://img.shields.io/badge/Python-pandas-2c5f7c) ![SQL](https://img.shields.io/badge/SQL-DuckDB-2c5f7c) ![Estado](https://img.shields.io/badge/estado-en%20construcci%C3%B3n-c9a45c)
 
@@ -109,6 +109,20 @@ Cinco de los diez aeropuertos más puntuales están en Hawái.
 
 ---
 
+## 📊 Dashboard interactivo
+
+![Captura del dashboard](dashboard/captura.png)
+
+Abre `dashboard/index.html` en el navegador (o la versión publicada en GitHub Pages, si está activada en el repositorio). Incluye:
+
+- Cifras generales y retrasos **por mes** (con las causas de cada mes) y **por hora** del día.
+- **Aerolíneas** clicables, comparadas con el promedio de 18,6 %.
+- **Mapa de aeropuertos** con filtro de mínimo de vuelos, buscador y ficha de cada aeropuerto.
+
+Es un solo archivo, sin librerías externas; los datos están ya resumidos dentro de la página (`dashboard/build.py` la genera desde `plantilla.html`). Como son resúmenes, **los filtros no se cruzan entre sí**. Las limitaciones de abajo aplican también al dashboard.
+
+---
+
 ## ⚠️ Limitaciones
 
 - **Asociaciones, no causas.** Que una aerolínea o un aeropuerto tenga más retrasos no prueba que sea "peor" por su culpa: pueden influir rutas, clima y congestión.
@@ -130,7 +144,8 @@ Cinco de los diez aeropuertos más puntuales están en Hawái.
 - [ ] Fase 5 · Modelo de machine learning para predecir retrasos, con validación por fechas y sin fuga de información (solo variables conocidas antes del despegue)
 - [ ] Fase 6 · Automatización con n8n: reporte semanal y alerta
 - [ ] Fase 7 · Libro de Excel con los resultados
-- [ ] Fase 8 · Dashboard con mapa oscuro interactivo (cada aeropuerto es una luz; clic para ver sus datos) en GitHub Pages
+- [x] Dashboard interactivo v1 (HTML + JavaScript, [ver carpeta `dashboard/`](dashboard/))
+- [ ] Fase 8 · Dashboard en Power BI y mapa interactivo con rutas
 
 ---
 

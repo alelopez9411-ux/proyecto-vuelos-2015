@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retrasos de vuelos en EE. UU. 2015 · Dashboard interactivo</title>
+<meta name="description" content="Dashboard interactivo con 5,8 millones de vuelos de EE. UU. (2015): cuándo, dónde y con qué aerolíneas se retrasan, y por qué.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F2EEE5; --bg2:#E8E2D4; --card:#FAF9F6; --text:#292A28; --muted:#5C5D57;
+  --forest:#26352F; --forest2:#33473d; --champ:#A88D70; --champ-d:#7E6446; --sand:#D9D0C1;
+  --good:#4F7A62; --bad:#B4573C; --line:rgba(41,42,40,.14);
+  --serif:'Fraunces','Liberation Serif',Georgia,serif;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono','DejaVu Sans Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--champ-d)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header.hero{background:radial-gradient(900px 380px at 80% 0%,var(--forest2),var(--forest) 60%,#1B2621);color:#F2EEE5;padding:56px 0 44px;position:relative;overflow:hidden}
+header.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(242,238,229,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(242,238,229,.045) 1px,transparent 1px);background-size:44px 44px}
+.hero .wrap{position:relative}
+.kick{font:500 12px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#D2B48C}
+h1{font:400 clamp(30px,5vw,54px)/1.08 var(--serif);margin:14px 0 14px;letter-spacing:-.01em}
+h1 i{color:#D2B48C}
+.hero p{max-width:720px;color:rgba(242,238,229,.82);font-size:17px}
+.hero .meta{margin-top:18px;font:400 13px var(--mono);color:rgba(242,238,229,.65)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:-34px;position:relative;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px rgba(38,53,47,.12)}
+.kpi{padding:20px 22px;border-right:1px solid var(--line)}
+.kpi:last-child{border-right:0}
+.kpi b{display:block;font:400 clamp(24px,3vw,34px)/1.1 var(--serif);color:var(--forest)}
+.kpi span{font-size:13px;color:var(--muted)}
+section{padding:54px 0 0}
+.sec-h{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.sec-h .n{font:500 12px var(--mono);color:var(--champ-d);letter-spacing:.14em}
+h2{font:400 clamp(24px,3vw,34px)/1.15 var(--serif);color:var(--forest)}
+.lead{color:var(--muted);max-width:760px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px}
+.tabs{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg2);margin-bottom:14px;flex-wrap:wrap}
+.tabs button{font:500 14px var(--sans);border:0;background:transparent;color:var(--muted);padding:8px 16px;border-radius:999px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--forest);color:#F2EEE5}
+.tabs button:focus-visible,.row:focus-visible,input:focus-visible{outline:2px solid var(--champ-d);outline-offset:2px}
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:20px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.axis{fill:var(--muted);font-size:12px}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.insight{border-left:3px solid var(--champ);padding:2px 0 2px 14px;font-size:15px}
+.insight b{color:var(--forest)}
+.stack{display:flex;height:26px;border-radius:3px;overflow:hidden;margin:10px 0 6px;background:var(--bg2)}
+.stack span{display:block;height:100%}
+/* aerolíneas */
+.airlines{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:130px 1fr 56px;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:4px;padding:6px 8px;cursor:pointer;font:inherit;color:inherit}
+.row:hover{background:var(--bg)}
+.row[aria-pressed=true]{background:#EFE9DC;border-color:var(--champ)}
+.row .nm{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{position:relative;height:14px;background:var(--bg2);border-radius:3px}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.avgline{position:absolute;top:-4px;bottom:-4px;width:0;border-left:1.5px dashed var(--champ-d)}
+.row .v{font:500 13px var(--mono);text-align:right}
+.big{font:400 clamp(30px,4vw,44px)/1.05 var(--serif);color:var(--forest)}
+.stat{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px;margin-top:12px}
+.stat dt{color:var(--muted)} .stat dd{font:500 14px var(--mono);text-align:right}
+.pos{color:var(--bad)} .neg{color:var(--good)}
+/* mapa */
+.mapgrid{display:grid;grid-template-columns:1fr 320px;gap:20px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;margin-bottom:12px}
+.controls label{display:block;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+input[type=range]{width:230px;accent-color:var(--forest)}
+input[type=search]{font:400 15px var(--sans);padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:#fff;width:240px;color:var(--text)}
+.mapbox{background:linear-gradient(180deg,#F7F4EC,#EEE8DA);border:1px solid var(--line);border-radius:6px;padding:6px;position:relative}
+.mapbox{overflow-x:auto}.mapbox svg{min-width:640px}
+.mapbox svg circle{cursor:pointer;transition:r .15s}
+.mapbox svg circle:hover{stroke:#000;stroke-width:1.5}
+.grad{height:10px;border-radius:3px;background:linear-gradient(90deg,#4F7A62,#E8E2D4 50%,#B4573C);margin:6px 0 2px}
+.gl{display:flex;justify-content:space-between;font:400 12px var(--mono);color:var(--muted)}
+.rank{list-style:none;display:grid;gap:2px;margin-top:6px}
+.rank button{display:grid;grid-template-columns:44px 1fr auto;gap:8px;width:100%;text-align:left;background:transparent;border:0;border-radius:3px;padding:5px 6px;cursor:pointer;font:inherit;color:inherit}
+.rank button:hover{background:var(--bg)}
+.rank code{font:500 13px var(--mono);color:var(--champ-d)}
+.rank span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank em{font:500 13px var(--mono);font-style:normal}
+h3{font:600 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--champ-d);margin:16px 0 4px}
+h3:first-child{margin-top:0}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--forest);color:#F2EEE5;padding:8px 11px;border-radius:4px;font-size:13px;line-height:1.4;max-width:260px;opacity:0;transition:opacity .08s;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#tip b{color:#D2B48C;font-weight:600}
+.limits{margin-top:54px;background:var(--forest);color:#F2EEE5;padding:44px 0 50px}
+.limits h2{color:#F2EEE5;margin-bottom:14px}
+.limits ul{display:grid;grid-template-columns:1fr 1fr;gap:10px 36px;padding-left:18px;color:rgba(242,238,229,.82);font-size:15px}
+.limits a{color:#D2B48C}
+footer{padding:26px 0 40px;font-size:13px;color:var(--muted)}
+@media (max-width:900px){
+  .kpis{grid-template-columns:repeat(2,1fr)} .kpi{border-bottom:1px solid var(--line)} .kpi:nth-child(2n){border-right:0}
+  .tabs{border-radius:14px} .tabs button{padding:8px 12px}
+  .cols,.mapgrid{grid-template-columns:1fr} .limits ul{grid-template-columns:1fr}
+  .row{grid-template-columns:104px 1fr 52px}
+  input[type=range],input[type=search]{width:100%} .controls>div{flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="kick">Proyecto de análisis · Vuelos EE. UU. 2015</div>
+  <h1>¿Dónde y cuándo se retrasan los vuelos, y <i>quién los sufre más?</i></h1>
+  <p>Cinco millones ochocientos mil vuelos comerciales, explorados con SQL (DuckDB) y Python. Aquí puedes mover los filtros y ver las cifras reales del análisis.</p>
+  <div class="meta">Retrasado = llegada con 15 min o más de retraso · base: 5.714.008 vuelos que sí operaron · fuente: Kaggle, 2015 Flight Delays and Cancellations</div>
+</div></header>
+
+<main class="wrap">
+  <div class="kpis" id="kpis" aria-label="Cifras generales"></div>
+
+  <section id="cuando">
+    <div class="sec-h"><span class="n">01</span><h2>Cuándo se retrasan</h2></div>
+    <p class="lead">Dos picos en el año (febrero y junio) y un patrón claro durante el día: la mañana es la hora más puntual, y la noche, la peor.</p>
+    <div class="card">
+      <div class="tabs" role="group" aria-label="Vista">
+        <button id="t-mes" aria-pressed="true">Por mes</button>
+        <button id="t-hora" aria-pressed="false">Por hora del día</button>
+      </div>
+      <div id="vista-mes">
+        <div class="tabs" role="group" aria-label="Métrica del mes">
+          <button id="m-pct" aria-pressed="true">% de vuelos retrasados</button>
+          <button id="m-causas" aria-pressed="false">Causas del retraso</button>
+        </div>
+        <div id="chart-mes"></div>
+        <div id="causa-mes" class="note"></div>
+      </div>
+      <div id="vista-hora" hidden>
+        <div id="chart-hora"></div>
+        <p class="note">Las horas 0 a 4 tienen muy pocos vuelos y no se interpretan (barras claras). Es coherente con un efecto en cadena: un avión que llega tarde retrasa su siguiente vuelo.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="quien">
+    <div class="sec-h"><span class="n">02</span><h2>Con qué aerolíneas</h2></div>
+    <p class="lead">Haz clic en una aerolínea. La línea punteada marca el promedio de todos los vuelos (18,6 %).</p>
+    <div class="cols">
+      <div class="card"><div class="airlines" id="airlines"></div></div>
+      <div class="card" id="airline-card"></div>
+    </div>
+  </section>
+
+  <section id="donde">
+    <div class="sec-h"><span class="n">03</span><h2>En qué aeropuertos</h2></div>
+    <p class="lead">Cada punto es un aeropuerto de origen. El tamaño es la cantidad de vuelos y el color, el % de retrasos. Con pocos vuelos el porcentaje es inestable, por eso se empieza con los de 5.000 vuelos o más.</p>
+    <div class="controls">
+      <div><label for="minv">Mínimo de vuelos</label><input type="range" id="minv" min="0" max="8" step="1" value="4"><div id="minv-l" class="note" style="margin-top:2px"></div></div>
+      <div><label for="busca">Buscar aeropuerto</label><input type="search" id="busca" list="aps" placeholder="ATL, Chicago, Hawái…" autocomplete="off"><datalist id="aps"></datalist></div>
+    </div>
+    <div class="mapgrid">
+      <div>
+        <div class="mapbox"><svg id="mapa" viewBox="0 0 960 540" role="img" aria-label="Mapa de aeropuertos de EE. UU. por vuelos y porcentaje de retrasos"></svg></div>
+        <div style="max-width:380px;margin-top:10px"><div class="grad"></div><div class="gl"><span>8 %</span><span>18,6 % (promedio)</span><span>30 %</span></div><div class="note" style="margin-top:2px">Verde: más puntual que el promedio · Rojizo: más retrasos</div></div>
+        <p class="note" id="map-note"></p>
+      </div>
+      <div class="card" id="ap-panel"></div>
+    </div>
+  </section>
+</main>
+
+<div class="limits"><div class="wrap">
+  <h2>Qué no te dicen estas cifras</h2>
+  <ul>
+    <li><b>Asociaciones, no causas.</b> Que una aerolínea o un aeropuerto tenga más retrasos no prueba que sea «peor»: influyen rutas, clima y congestión.</li>
+    <li><b>Aerolínea y aeropuerto están mezclados.</b> Hawaiian es la más puntual y los aeropuertos de Hawái también; con este análisis simple no se separa un efecto del otro.</li>
+    <li><b>Octubre no entra en el análisis por aeropuerto:</b> sus códigos son numéricos y no hay tabla de equivalencias. No se adivinaron.</li>
+    <li><b>Aeropuertos sin dibujar:</b> 3 no tienen coordenadas (ECP, PBG, UST, ≈ 0,1 % de los vuelos) y 2 del Pacífico (GUM, PPG) quedan fuera del mapa; todos los de territorios están en la búsqueda.</li>
+    <li><b>Las causas</b> solo existen para vuelos con llegada 15 min o más tarde, y «clima» mide solo clima extremo.</li>
+    <li><b>Un solo año (2015).</b> Los filtros del dashboard no se cruzan entre sí porque los datos ya vienen resumidos por aerolínea, mes, hora y aeropuerto. <a href="https://github.com/alelopez9411-ux/proyecto-vuelos-2015">Ver código y README</a>.</li>
+  </ul>
+</div></div>
+<footer><div class="wrap">Análisis de María Alejandra López · Python, DuckDB y SQL · Visualización hecha a mano en HTML y JavaScript, sin librerías externas.</div></footer>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const D = __DATOS__;
+const AVG = D.totales.pct_retrasados;
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MESES_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const CAUSAS = [
+  {k:'late', n:'Avión llegó tarde del vuelo anterior', c:'#26352F'},
+  {k:'airline', n:'Aerolínea', c:'#A88D70'},
+  {k:'system', n:'Sistema aéreo', c:'#8FA89A'},
+  {k:'weather', n:'Clima extremo', c:'#B4573C'},
+  {k:'security', n:'Seguridad', c:'#292A28'}
+];
+const fmt = n => n.toLocaleString('es-CO');
+const pc = n => n.toFixed(1).replace('.', ',') + ' %';
+const dif = n => { const d = n - AVG; return (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(1).replace('.', ',') + ' pts'; };
+const $ = id => document.getElementById(id);
+const tip = $('tip');
+function showTip(html, e){ tip.innerHTML = html; tip.style.opacity = 1; moveTip(e); }
+function moveTip(e){ const x = Math.min(e.clientX + 14, innerWidth - 270); tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+function bindTip(el, html){ el.addEventListener('mousemove', e => showTip(typeof html === 'function' ? html() : html, e)); el.addEventListener('mouseleave', hideTip); }
+const NS = 'http://www.w3.org/2000/svg';
+function S(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+/* ---------- KPIs ---------- */
+(function(){
+  const t = D.totales;
+  const k = [[fmt(t.vuelos), 'vuelos analizados en 2015'], [pc(t.pct_retrasados), 'llegaron 15 min o más tarde'],
+             [t.pct_cancelados.toFixed(2).replace('.',',')+' %', 'vuelos cancelados'], [t.pct_desviados.toFixed(2).replace('.',',')+' %', 'vuelos desviados'], [fmt(D.aeropuertos.length), 'aeropuertos con coordenadas']];
+  $('kpis').innerHTML = k.map(x => `<div class="kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+})();
+
+/* ---------- Cuándo: mes y hora ---------- */
+let vista = 'mes', metricaMes = 'pct', selMes = null;
+function barChart(el, vals, labels, opts){
+  const W = 760, H = 330, L = 44, R = 14, T = 22, B = 34, max = opts.max;
+  const svg = S('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opts.aria});
+  const y = v => T + (H - T - B) * (1 - v / max);
+  for (let g = 0; g <= max; g += opts.step){
+    S('line', {x1: L, x2: W - R, y1: y(g), y2: y(g), stroke: 'rgba(41,42,40,.12)'}, svg);
+    S('text', {x: L - 8, y: y(g) + 4, 'text-anchor': 'end', class: 'axis'}, svg).textContent = g + ' %';
+  }
+  const bw = (W - L - R) / vals.length;
+  vals.forEach((v, i) => {
+    const x = L + i * bw + bw * .14, w = bw * .72;
+    const r = S('rect', {x, y: y(v), width: w, height: y(0) - y(v), rx: 2, fill: v > AVG ? '#B4573C' : '#26352F', opacity: opts.dim && opts.dim(i) ? .3 : (selMes !== null && opts.sel && i !== selMes ? .45 : 1), tabindex: 0}, svg);
+    if (opts.sel){ r.style.cursor = 'pointer'; r.addEventListener('click', () => { selMes = selMes === i ? null : i; renderMes(); }); }
+    bindTip(r, () => opts.tip(i, v));
+    r.addEventListener('focus', ev => { const b = r.getBoundingClientRect(); showTip(opts.tip(i, v), {clientX: b.left + b.width / 2, clientY: b.top}); });
+    r.addEventListener('blur', hideTip);
+    S('text', {x: x + w / 2, y: H - 12, 'text-anchor': 'middle', class: 'axis'}, svg).textContent = labels[i];
+  });
+  S('line', {x1: L, x2: W - R, y1: y(AVG), y2: y(AVG), stroke: '#7E6446', 'stroke-width': 1.6, 'stroke-dasharray': '5 4'}, svg);
+  const lt = S('text', {x: W - R, y: y(AVG) - 6, 'text-anchor': 'end', fill: '#7E6446', 'font-size': 12, 'font-weight': 600}, svg);
+  lt.textContent = 'Promedio ' + pc(AVG);
+  el.replaceChildren(svg);
+}
+function stackChart(el){
+  const W = 760, H = 330, L = 44, R = 14, T = 16, B = 34;
+  const svg = S('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Causas del retraso por mes, como porcentaje de los minutos de retraso'});
+  const y = v => T + (H - T - B) * (1 - v / 100);
+  for (let g = 0; g <= 100; g += 20){
+    S('line', {x1: L, x2: W - R, y1: y(g), y2: y(g), stroke: 'rgba(41,42,40,.12)'}, svg);
+    S('text', {x: L - 8, y: y(g) + 4, 'text-anchor': 'end', class: 'axis'}, svg).textContent = g + ' %';
+  }
+  const bw = (W - L - R) / 12;
+  for (let i = 0; i < 12; i++){
+    let acc = 0; const x = L + i * bw + bw * .14, w = bw * .72;
+    CAUSAS.forEach(c => {
+      const v = D.causas[c.k][i];
+      const r = S('rect', {x, y: y(acc + v), width: w, height: y(acc) - y(acc + v), fill: c.c, opacity: selMes !== null && i !== selMes ? .45 : 1}, svg);
+      r.style.cursor = 'pointer';
+      r.addEventListener('click', () => { selMes = selMes === i ? null : i; renderMes(); });
+      bindTip(r, () => `<b>${MESES_L[i]}</b><br>${c.n}: ${pc(v)} de los minutos de retraso`);
+      acc += v;
+    });
+    S('text', {x: x + w / 2, y: H - 12, 'text-anchor': 'middle', class: 'axis'}, svg).textContent = MESES[i];
+  }
+  el.replaceChildren(svg);
+}
+function renderMes(){
+  const el = $('chart-mes');
+  if (metricaMes === 'pct'){
+    barChart(el, D.mes_pct, MESES, {max: 30, step: 5, aria: 'Porcentaje de vuelos retrasados por mes', sel: true,
+      tip: (i, v) => `<b>${MESES_L[i]}</b><br>${pc(v)} de vuelos retrasados<br>${dif(v)} frente al promedio<br><i>Clic para ver las causas</i>`});
+  } else stackChart(el);
+  const c = $('causa-mes');
+  if (selMes === null){
+    c.innerHTML = metricaMes === 'pct'
+      ? '<b>Haz clic en un mes</b> para ver por qué se retrasaron sus vuelos. Octubre (12,4 %) y septiembre (13,0 %) son los más puntuales; junio (23,5 %) y febrero (23,3 %), los peores.'
+      : 'Reparto de los <b>minutos</b> de retraso (solo vuelos con llegada 15 min o más tarde). El efecto en cadena pesa más cada mes; el clima extremo llega a su máximo en febrero (7,3 %). Clic en una barra para fijar un mes.';
+  } else {
+    const parts = CAUSAS.map(k => ({...k, v: D.causas[k.k][selMes]}));
+    c.innerHTML = `<b>${MESES_L[selMes][0].toUpperCase() + MESES_L[selMes].slice(1)}</b> · ${pc(D.mes_pct[selMes])} de vuelos retrasados · causas (% de los minutos de retraso):
+      <div class="stack">${parts.map(p => `<span style="width:${p.v}%;background:${p.c}" title="${p.n}: ${pc(p.v)}"></span>`).join('')}</div>
+      <div class="legend">${parts.map(p => `<span><i style="background:${p.c}"></i>${p.n} ${pc(p.v)}</span>`).join('')}</div>`;
+  }
+}
+function renderHora(){
+  barChart($('chart-hora'), D.hora_pct, D.hora_pct.map((_, h) => h), {max: 30, step: 5, aria: 'Porcentaje de vuelos retrasados por hora programada de salida', dim: i => i <= 4,
+    tip: (i, v) => `<b>${String(i).padStart(2, '0')}:00 h</b><br>${pc(v)} retrasados<br>${dif(v)} frente al promedio${i <= 4 ? '<br><i>Pocos vuelos: no se interpreta</i>' : ''}`});
+}
+function setVista(v){
+  vista = v; $('t-mes').setAttribute('aria-pressed', v === 'mes'); $('t-hora').setAttribute('aria-pressed', v === 'hora');
+  $('vista-mes').hidden = v !== 'mes'; $('vista-hora').hidden = v !== 'hora'; hideTip();
+  if (v === 'hora') renderHora(); else renderMes();
+}
+$('t-mes').onclick = () => setVista('mes'); $('t-hora').onclick = () => setVista('hora');
+$('m-pct').onclick = () => { metricaMes = 'pct'; $('m-pct').setAttribute('aria-pressed', true); $('m-causas').setAttribute('aria-pressed', false); renderMes(); };
+$('m-causas').onclick = () => { metricaMes = 'causas'; $('m-causas').setAttribute('aria-pressed', true); $('m-pct').setAttribute('aria-pressed', false); renderMes(); };
+
+/* ---------- Aerolíneas ---------- */
+let selAir = 'NK';
+function renderAir(){
+  const maxv = 32;
+  $('airlines').innerHTML = D.aerolineas.map(a => `
+    <button class="row" data-c="${a[0]}" aria-pressed="${a[0] === selAir}">
+      <span class="nm">${a[1]}</span>
+      <span class="track"><span class="fill" style="width:${a[3] / maxv * 100}%;background:${a[3] > AVG ? '#B4573C' : '#26352F'}"></span><span class="avgline" style="left:${AVG / maxv * 100}%"></span></span>
+      <span class="v">${pc(a[3])}</span></button>`).join('');
+  document.querySelectorAll('#airlines .row').forEach(b => b.onclick = () => { selAir = b.dataset.c; renderAir(); });
+  const a = D.aerolineas.find(x => x[0] === selAir);
+  const d = a[3] - AVG, rank = D.aerolineas.findIndex(x => x[0] === selAir) + 1;
+  $('airline-card').innerHTML = `<h3>Aerolínea seleccionada</h3>
+    <div class="big">${a[1]}</div>
+    <p class="note" style="margin-top:4px">Código ${a[0]} · puesto ${rank} de 14 (1 = más retrasos)</p>
+    <dl class="stat">
+      <dt>Vuelos operados</dt><dd>${fmt(a[2])}</dd>
+      <dt>Retrasados (≥ 15 min)</dt><dd>${pc(a[3])}</dd>
+      <dt>Frente al promedio</dt><dd class="${d > 0 ? 'pos' : 'neg'}">${dif(a[3])}</dd>
+      <dt>Peso en el total</dt><dd>${pc(a[2] / D.totales.operados * 100)}</dd>
+    </dl>
+    <p class="note" style="margin-top:14px">${a[2] < 100000 ? 'Es una aerolínea pequeña (menos de 100.000 vuelos): su porcentaje se mueve más con pocos casos.' : 'Con más de 100.000 vuelos, su porcentaje es estable.'}</p>`;
+}
+
+/* ---------- Mapa ---------- */
+const UMBRALES = [0, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+const ST50 = 'AL AZ AR CA CO CT DE DC FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
+function proj(a){
+  const st = a[3], lat = a[4], lon = a[5];
+  if (st === 'AK') return [24 + (lon + 176.7) * 3.4, 412 + (71.3 - lat) * 4.4];
+  if (st === 'HI') return [250 + (lon + 159.4) * 16, 458 + (22 - lat) * 16];
+  if (st === 'PR' || st === 'VI') return [846 + (lon + 67.5) * 22, 478 + (18.6 - lat) * 22];
+  if (ST50.includes(st)) return [40 + (lon + 125) * 14.4, 30 + (50 - lat) * 18];
+  return null;
+}
+function colorFor(p){
+  const c0 = [79, 122, 98], c1 = [232, 226, 212], c2 = [180, 87, 60];
+  const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const c = p <= AVG ? lerp(c0, c1, Math.max(0, (p - 8) / (AVG - 8))) : lerp(c1, c2, Math.min(1, (p - AVG) / (30 - AVG)));
+  return `rgb(${c})`;
+}
+let minIdx = 4, selAp = null;
+function visibles(){ return D.aeropuertos.filter(a => a[6] >= UMBRALES[minIdx]); }
+function renderMapa(){
+  const svg = $('mapa'); svg.replaceChildren();
+  // marcos de los recuadros
+  [['Alaska', 14, 396, 190, 112], ['Hawái', 232, 440, 100, 66], ['Puerto Rico e Islas Vírgenes', 812, 452, 118, 60]].forEach(f => {
+    S('rect', {x: f[1], y: f[2], width: f[3], height: f[4], fill: 'none', stroke: 'rgba(41,42,40,.18)', rx: 3}, svg);
+    S('text', {x: f[1] + 6, y: f[2] + 13, class: 'axis', 'font-size': 11}, svg).textContent = f[0];
+  });
+  const vis = visibles().filter(a => proj(a)).sort((a, b) => b[6] - a[6]);
+  vis.forEach(a => {
+    const [x, y] = proj(a);
+    const r = Math.max(2.6, Math.min(20, 1.4 + Math.sqrt(a[6]) / 30));
+    const c = S('circle', {cx: x, cy: y, r, fill: colorFor(a[7]), 'fill-opacity': .88, stroke: selAp === a[0] ? '#000' : '#26352F', 'stroke-width': selAp === a[0] ? 3 : .6, tabindex: 0, 'aria-label': `${a[0]} ${a[2]}`}, svg);
+    c.addEventListener('click', () => selectAp(a[0]));
+    c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectAp(a[0]); } });
+    bindTip(c, () => `<b>${a[0]} · ${a[2]}, ${a[3]}</b><br>${a[1]}<br>${fmt(a[6])} vuelos · ${pc(a[7])} retrasados (${dif(a[7])})`);
+  });
+  const n = visibles().length;
+  $('minv-l').textContent = `≥ ${fmt(UMBRALES[minIdx])} vuelos · ${n} aeropuertos` + (UMBRALES[minIdx] < 5000 ? ' · con pocos vuelos el % es inestable' : '');
+  $('map-note').textContent = `Datos de 11 meses (sin octubre). Se dibujan ${vis.length} de ${n} aeropuertos visibles; los demás, de territorios del Pacífico, están en la búsqueda.`;
+  renderPanel();
+}
+function selectAp(code){ selAp = code; renderMapa(); }
+function renderPanel(){
+  const vis = visibles().slice().sort((a, b) => b[7] - a[7]);
+  const a = selAp ? D.aeropuertos.find(x => x[0] === selAp) : null;
+  let html = '';
+  if (a){
+    const pos = vis.findIndex(x => x[0] === a[0]) + 1;
+    html += `<h3>Aeropuerto seleccionado</h3><div class="big">${a[0]}</div>
+      <p style="margin-top:4px">${a[1]}</p><p class="note" style="margin-top:0">${a[2]}, ${a[3]}</p>
+      <dl class="stat"><dt>Vuelos (11 meses)</dt><dd>${fmt(a[6])}</dd><dt>Retrasados</dt><dd>${pc(a[7])}</dd>
+      <dt>Frente al promedio</dt><dd class="${a[7] > AVG ? 'pos' : 'neg'}">${dif(a[7])}</dd>
+      <dt>Puesto en el filtro actual</dt><dd>${pos ? pos + ' de ' + vis.length : 'fuera del filtro'}</dd></dl>`;
+    if (a[6] < 5000) html += `<p class="note">Menos de 5.000 vuelos: el porcentaje puede variar mucho de un año a otro.</p>`;
+  } else html += `<h3>Aeropuerto</h3><p class="note">Haz clic en un punto del mapa o búscalo por código o ciudad.</p>`;
+  const li = x => `<li><button data-c="${x[0]}"><code>${x[0]}</code><span>${x[2]}, ${x[3]}</span><em>${pc(x[7])}</em></button></li>`;
+  html += `<h3>Más retrasos (filtro actual)</h3><ul class="rank">${vis.slice(0, 5).map(li).join('')}</ul>
+           <h3>Menos retrasos (filtro actual)</h3><ul class="rank">${vis.slice(-5).reverse().map(li).join('')}</ul>`;
+  $('ap-panel').innerHTML = html;
+  document.querySelectorAll('#ap-panel .rank button').forEach(b => b.onclick = () => selectAp(b.dataset.c));
+}
+$('minv').oninput = e => { minIdx = +e.target.value; renderMapa(); };
+$('aps').innerHTML = D.aeropuertos.map(a => `<option value="${a[0]} · ${a[2]}, ${a[3]}">`).join('');
+$('busca').addEventListener('change', e => {
+  const q = e.target.value.trim().toLowerCase(); if (!q) return;
+  const code = q.split(' ')[0];
+  const a = D.aeropuertos.find(x => x[0].toLowerCase() === code) || D.aeropuertos.find(x => (x[2] + ' ' + x[1]).toLowerCase().includes(q));
+  if (a){ const idx = UMBRALES.findIndex((u, i) => u <= a[6] && (UMBRALES[i + 1] === undefined || UMBRALES[i + 1] > a[6])); if (a[6] < UMBRALES[minIdx]){ minIdx = Math.max(0, idx); $('minv').value = minIdx; } selectAp(a[0]); }
+});
+
+setVista('mes'); renderAir(); renderMapa();
+</script>
+</body>
+</html>
